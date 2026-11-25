@@ -1,10 +1,9 @@
+"""Работа со схемой и данными: создание таблиц, генерация записей, очистка."""
 import random
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from psycopg2.extras import execute_values
-
-from db import get_connection
 
 N = 1000
 
@@ -31,7 +30,7 @@ CATEGORIES = [("A", "Мотоциклы"), ("B", "Легковые автомо�
               ("BE", "Легковые с прицепом"), ("CE", "Грузовые с прицепом")]
 
 
-
+# ---------- функции генерации записей ----------
 
 def gen_brands(n):
     names = set()
@@ -85,17 +84,35 @@ def gen_tickets(n, driver_ids, car_ids):
     return rows
 
 
-
+# ---------- работа с базой ----------
 
 def insert_all(cur, sql, rows):
+    """Все строки уходят одним SQL-запросом."""
     execute_values(cur, sql, rows, page_size=len(rows))
 
 
-def main():
-    conn = get_connection()
+def ensure_schema(conn):
+    """Если таблиц ещё нет, создаёт их по schema.sql."""
     cur = conn.cursor()
+    cur.execute("SELECT to_regclass('public.exit_ticket')")
+    if cur.fetchone()[0] is None:
+        cur.execute(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+        conn.commit()
 
-    cur.execute(Path(__file__).with_name("bd.sql").read_text(encoding="utf-8"))
+
+def count_rows(conn):
+    """Возвращает {таблица: число записей} для основных таблиц."""
+    cur = conn.cursor()
+    result = {}
+    for table in ("brands", "cars", "drivers_licenses", "drivers", "exit_ticket"):
+        cur.execute(f"SELECT count(*) FROM {table}")
+        result[table] = cur.fetchone()[0]
+    return result
+
+
+def fill_database(conn):
+    """Заполняет пустые таблицы: по N записей в каждой основной."""
+    cur = conn.cursor()
 
     insert_all(cur, "INSERT INTO driving_category (category_code, category_name) VALUES %s",
                CATEGORIES)
@@ -126,11 +143,12 @@ def main():
                gen_tickets(N, driver_ids, car_ids))
 
     conn.commit()
-    for t in ("brands", "cars", "drivers_licenses", "drivers", "exit_ticket"):
-        cur.execute(f"SELECT count(*) FROM {t}")
-        print(t, cur.fetchone()[0])
-    conn.close()
 
 
-if __name__ == "__main__":
-    main()
+def clear_database(conn):
+    """Удаляет все записи из всех таблиц и сбрасывает счётчики ID."""
+    cur = conn.cursor()
+    cur.execute("""TRUNCATE exit_ticket, license_categories, drivers,
+                   drivers_licenses, driving_category, cars, brands
+                   RESTART IDENTITY CASCADE""")
+    conn.commit()
