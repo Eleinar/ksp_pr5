@@ -1,4 +1,3 @@
-"""Автопарк: консольное приложение (генерация данных, очистка, путевые листы)."""
 from datetime import datetime, timedelta
 
 from psycopg2.extras import execute_values
@@ -13,7 +12,7 @@ def is_empty(conn):
 
 def generate(conn):
     if not is_empty(conn):
-        print("В базе уже есть данные. Сначала очистите записи (пункт 2).")
+        print("В базе уже есть данные. Сначала очистите записи")
         return
     fill_database(conn)
     print("Записи сгенерированы:")
@@ -22,7 +21,7 @@ def generate(conn):
 
 
 def clear(conn):
-    answer = input("Удалить ВСЕ записи из базы? (д/н): ").strip().lower()
+    answer = input("Удалить все записи из базы? (д/н): ").strip().lower()
     if answer in ("д", "да", "y", "yes"):
         clear_database(conn)
         print("Все записи удалены.")
@@ -31,9 +30,9 @@ def clear(conn):
 
 
 def show_random(conn):
-    """Выводит 20 случайных водителей и 20 случайных машин (поля через табуляцию)."""
+    
     if is_empty(conn):
-        print("База пуста. Сначала сгенерируйте записи (пункт 1).")
+        print("База пуста. Добавьте записи.")
         return
     cur = conn.cursor()
     cur.execute("""SELECT id, surname || ' ' || forename
@@ -42,7 +41,7 @@ def show_random(conn):
     cur.execute("SELECT id, car_plate FROM cars ORDER BY random() LIMIT 20")
     cars = cur.fetchall()
 
-    # ФИО дополняем пробелами до одной ширины, чтобы второй столбец не "плыл"
+    
     width = max(len(d[1]) for d in drivers + [(0, "Водитель (ФИО)")])
     print(f"\nID\t{'Водитель (ФИО)'.ljust(width)}\tID\tМашина (госномер)")
     for driver, car in zip(drivers, cars):
@@ -50,7 +49,6 @@ def show_random(conn):
 
 
 def input_int(prompt, default=None):
-    """Запрашивает целое число, повторяет вопрос при неверном вводе."""
     while True:
         text = input(prompt).strip()
         if not text and default is not None:
@@ -61,7 +59,6 @@ def input_int(prompt, default=None):
 
 
 def create_tickets(conn):
-    """Диалог оформления путевого листа: водитель -> машины -> срок -> запись в БД."""
     if is_empty(conn):
         print("База пуста. Сначала сгенерируйте записи (пункт 1).")
         return
@@ -110,7 +107,7 @@ def main():
     try:
         ensure_schema(conn)
         while True:
-            print("\n=== Автопарк ===")
+            print("\nАвтопарк")
             print("1 - сгенерировать записи")
             print("2 - очистить все записи")
             print("3 - показать 20 водителей и 20 машин")

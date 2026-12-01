@@ -1,4 +1,3 @@
-"""Работа со схемой и данными: создание таблиц, генерация записей, очистка."""
 import random
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -30,7 +29,6 @@ CATEGORIES = [("A", "Мотоциклы"), ("B", "Легковые автомо�
               ("BE", "Легковые с прицепом"), ("CE", "Грузовые с прицепом")]
 
 
-# ---------- функции генерации записей ----------
 
 def gen_brands(n):
     names = set()
@@ -61,7 +59,7 @@ def gen_licenses(n):
 
 def gen_drivers(license_ids):
     ids = license_ids[:]
-    random.shuffle(ids)  # у каждого водителя своё удостоверение (1:1)
+    random.shuffle(ids)  
     return [(random.choice(SURNAMES), random.choice(FORENAMES),
              random.choice(PATRONYMICS), lic) for lic in ids]
 
@@ -84,24 +82,20 @@ def gen_tickets(n, driver_ids, car_ids):
     return rows
 
 
-# ---------- работа с базой ----------
 
 def insert_all(cur, sql, rows):
-    """Все строки уходят одним SQL-запросом."""
     execute_values(cur, sql, rows, page_size=len(rows))
 
 
 def ensure_schema(conn):
-    """Если таблиц ещё нет, создаёт их по schema.sql."""
     cur = conn.cursor()
     cur.execute("SELECT to_regclass('public.exit_ticket')")
     if cur.fetchone()[0] is None:
-        cur.execute(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+        cur.execute(Path(__file__).with_name("db.sql").read_text(encoding="utf-8"))
         conn.commit()
 
 
 def count_rows(conn):
-    """Возвращает {таблица: число записей} для основных таблиц."""
     cur = conn.cursor()
     result = {}
     for table in ("brands", "cars", "drivers_licenses", "drivers", "exit_ticket"):
@@ -111,7 +105,6 @@ def count_rows(conn):
 
 
 def fill_database(conn):
-    """Заполняет пустые таблицы: по N записей в каждой основной."""
     cur = conn.cursor()
 
     insert_all(cur, "INSERT INTO driving_category (category_code, category_name) VALUES %s",
@@ -146,7 +139,7 @@ def fill_database(conn):
 
 
 def clear_database(conn):
-    """Удаляет все записи из всех таблиц и сбрасывает счётчики ID."""
+
     cur = conn.cursor()
     cur.execute("""TRUNCATE exit_ticket, license_categories, drivers,
                    drivers_licenses, driving_category, cars, brands
